@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+default-members = ["crates/server", "crates/cli", "crates/core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+repository = "https://github.com/hexionis/romlab-tools"
+publish = false
+
+[workspace.dependencies]
+romlab-core = { path = "crates/core", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# Tarayıcıya giden paketler: hızdan çok boyut önemli.
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# Testler ve yerel site de hızlı çalışsın.
+[profile.dev.package."*"]
+opt-level = 2
+[profile.dev]
+opt-level = 1

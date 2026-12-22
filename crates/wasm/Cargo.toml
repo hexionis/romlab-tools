@@ -1,0 +1,27 @@
+[package]
+name = "romlab-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+# Her özellik ayrı bir .wasm dosyası olarak derlenir; hiçbiri seçilmezse
+# yalnızca akıllı kutunun algılayıcısı kalır (detect.wasm).
+[features]
+data = ["romlab-core/data"]
+text = ["romlab-core/text"]
+regex = ["romlab-core/regex"]
+encode = ["romlab-core/encode"]
+hardware = ["romlab-core/hardware"]
+ops = ["romlab-core/ops"]
+design = ["romlab-core/design"]
+
+[dependencies]
+romlab-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true

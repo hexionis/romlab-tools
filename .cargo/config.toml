@@ -1,0 +1,8 @@
+[alias]
+# Web çıktısını (dist/) üretir: WASM paketleri + sıkıştırılmış dosyalar.
+web = "run --quiet --package xtask --"
+# Siteyi yerelde açar: http://localhost:8080
+dev = "run --package romlab-server"
+# Komut satırı aracı: cargo romlab list
+romlab = "run --quiet --package romlab-cli --"
+lint = "clippy --workspace --all-targets -- -D warnings"
