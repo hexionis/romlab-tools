@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "romlab-tools",
+  "compatibility_date": "2026-12-19",
+  // Yalnızca statik sayfalar; /api ve /mcp yok. Klasör: çalışan sunucudan
+  // `python3 scripts/statik-dok.py http://localhost:8080 target/statik`
+  // sonra `cp scripts/statik-headers target/statik/_headers`.
+  "assets": { "directory": "./target/statik", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "tools.romlab.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": true
+}

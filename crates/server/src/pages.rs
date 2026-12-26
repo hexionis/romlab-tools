@@ -2,7 +2,7 @@
 
 use crate::assets::Urls;
 use maud::{DOCTYPE, Html, html};
-use romlab_core::{Category, Kind, Lang, Param, T, Tool, same, t, tools};
+use romlab_core::{Category, Kind, Lang, Param, T, Tool, t, tools};
 use serde_json::{Value, json};
 
 pub const LANGS: [Lang; 2] = [Lang::Tr, Lang::En];
@@ -97,7 +97,7 @@ fn layout(p: Page, origin: &str, body: Html) -> String {
     // `</script>` ile betikten kaçılamasın.
     let data = data.to_string().replace('<', "\\u003c");
     let known = !p.path.is_empty();
-    let nav = [("/zincir", t("Zincir", "Chain")), ("/ajanlar", t("API ve ajanlar", "API & agents"))];
+    let nav = [("/zincir", t("Zincir", "Chain")), ("/ajanlar", t("Komut satırı", "Command line"))];
     html! {
         (DOCTYPE)
         html lang=(l.code()) {
@@ -154,7 +154,7 @@ fn layout(p: Page, origin: &str, body: Html) -> String {
                     }
                 }
                 p #toast role="status" aria-live="polite" {}
-                noscript { p.noscript { (t("Araçlar için JavaScript gerekir. API ve komut satırı JavaScript'siz çalışır.", "The tools need JavaScript. The API and CLI work without it.").get(l)) } }
+                noscript { p.noscript { (t("Araçlar için JavaScript gerekir. Komut satırı JavaScript'siz çalışır.", "The tools need JavaScript. The CLI works without it.").get(l)) } }
             }
         }
     }
@@ -277,8 +277,8 @@ fn area(id: &str, name: &str, label: &str, value: &str) -> Html {
     }
 }
 
-/// Aracın diğer yüzeylerden nasıl çağrılacağı.
-fn elsewhere(tool: &Tool, l: Lang, origin: &str) -> Html {
+/// Aracın terminalden nasıl çağrılacağı.
+fn elsewhere(tool: &Tool, l: Lang) -> Html {
     let shown: Vec<_> = tool
         .params
         .iter()
@@ -293,27 +293,13 @@ fn elsewhere(tool: &Tool, l: Lang, origin: &str) -> Html {
         }
     };
     let cli_args: String = shown.iter().map(|p| format!(" {}={}", p.id, quote(p.default))).collect();
-    let params: serde_json::Map<String, Value> =
-        shown.iter().map(|p| (p.id.into(), p.default.into())).collect();
-    let mut body = serde_json::Map::new();
-    if tool.input.is_some() {
-        body.insert("input".into(), "…".into());
-    }
-    if !params.is_empty() {
-        body.insert("params".into(), params.into());
-    }
-    let body = Value::Object(body).to_string().replace('\'', "'\\''");
     let pipe = if tool.input.is_some() { t("cat dosya | ", "cat file | ").get(l) } else { "" };
     html! {
         details.sheet.elsewhere {
-            summary { (t("Bu aracı kodundan, terminalden ya da AI ajanından kullan", "Use this from code, the terminal or an AI agent").get(l)) }
+            summary { (t("Bu aracı terminalden kullan", "Use this from the terminal").get(l)) }
             dl {
-                dt { "API" }
-                dd { pre { "curl " (origin) "/api/v1/tools/" (tool.id) " \\\n  --json '" (body) "'" } }
                 dt { (t("Terminal", "Terminal").get(l)) }
                 dd { pre { (pipe) "romlab " (tool.id) (cli_args) } }
-                dt { "MCP" }
-                dd { pre { "run_tool  tool=\"" (tool.id) "\"" } }
             }
             p { a href=(url(l, "/ajanlar")) { (t("Kurulum ve ayrıntılar", "Setup and details").get(l)) } }
         }
@@ -361,7 +347,7 @@ fn tool_page(tool: &Tool, l: Lang, urls: &Urls, origin: &str) -> String {
                 div #next.next hidden {}
             }
         }
-        (elsewhere(tool, l, origin))
+        (elsewhere(tool, l))
     };
     layout(
         Page {
@@ -421,40 +407,18 @@ fn agents_page(l: Lang, urls: &Urls, origin: &str) -> String {
     };
     let body = html! {
         div.toolhead {
-            h1 { (t("API ve ajanlar", "API & agents").get(l)) }
-            p { (t("Sitedeki her araç dışarıdan da çalışır. Anahtar ya da üyelik gerekmez; sınır dakikada 120 istek.", "Every tool here also works from outside. No key, no sign-up; the limit is 120 requests per minute.").get(l)) }
+            h1 { (t("Komut satırı", "Command line").get(l)) }
+            p { (t("Sitedeki her araç terminalde de çalışır. Anahtar ya da üyelik gerekmez.", "Every tool here also works in your terminal. No key, no sign-up.").get(l)) }
         }
         div.sheet.doc {
             (block(
-                same("Claude Code"),
-                t("Bu komut araçları ajanına ekler. Ajan kendisi arar, çalıştırır, birbirine bağlar.", "This adds the tools to your agent, which can then search, run and chain them."),
-                format!("claude mcp add --transport http romlab {origin}/mcp"),
-            ))
-            (block(
-                t("Diğer MCP istemcileri", "Other MCP clients"),
-                t("Uzak MCP sunucusu olarak şu adresi ver:", "Add this address as a remote MCP server:"),
-                format!("{origin}/mcp"),
-            ))
-            (block(
-                same("API"),
-                t("Dosyayı doğrudan gönder, düz metin al. Ayarlar adrese yazılır:", "Send a file, get plain text back. Parameters go in the URL:"),
-                format!("curl --data-binary @config.yaml -H 'content-type: text/plain' \\\n  '{origin}/api/v1/tools/convert?to=toml'"),
-            ))
-            (block(
-                t("API'de zincir", "Chains over the API"),
-                t("Birden çok aracı tek istekte çalıştır; yanıt JSON olur:", "Run several tools in one request; the reply is JSON:"),
-                format!("curl {origin}/api/v1/chain \\\n  --json '{{\"chain\": \"codec mode=decode | json\", \"input\": \"eyJhIjoxfQ==\"}}'"),
-            ))
-            (block(
-                t("Komut satırı", "Command line"),
+                t("Kurulum", "Install"),
                 t("İnternetsiz çalışır. Kurmak için Rust gerekir:", "Works offline. Installing needs Rust:"),
                 "cargo install --git https://github.com/hexionis/romlab-tools romlab-cli\nromlab list".into(),
             ))
             section {
                 h2 { (t("Makineler için", "For machines").get(l)) }
                 ul {
-                    li { a href="/openapi.json" { "OpenAPI" } }
-                    li { a href="/api/v1/tools" { (t("Araç listesi (JSON)", "Tool list (JSON)").get(l)) } }
                     li { a href="/llms.txt" { "llms.txt" } }
                 }
             }
@@ -464,12 +428,9 @@ fn agents_page(l: Lang, urls: &Urls, origin: &str) -> String {
         Page {
             lang: l,
             path: "/ajanlar",
-            title: t("API ve ajanlar — Romlab Tools", "API & agents — Romlab Tools").get(l).into(),
-            about: t(
-                "Romlab araçlarını API, MCP ve komut satırından kullan.",
-                "Use Romlab tools over the API, MCP and the command line.",
-            )
-            .get(l),
+            title: t("Komut satırı — Romlab Tools", "Command line — Romlab Tools").get(l).into(),
+            about: t("Romlab araçlarını komut satırından kullan.", "Use Romlab tools from the command line.")
+                .get(l),
             urls,
             data: json!({"page": "doc"}),
         },
@@ -546,10 +507,8 @@ pub fn llms(origin: &str) -> String {
         .map(|t| format!("- [{}]({origin}/en/t/{}): {}\n", t.name.en, t.id, t.summary.en))
         .collect();
     format!(
-        "# Romlab Tools\n\n> Deterministic developer tools, usable from the web, HTTP API, CLI and MCP. No key needed.\n\n\
-         - MCP (streamable HTTP): {origin}/mcp\n- OpenAPI: {origin}/openapi.json\n\
-         - Run a tool: POST {origin}/api/v1/tools/{{id}} with JSON {{\"input\": \"...\", \"params\": {{}}}}\n\
-         - Run a chain: POST {origin}/api/v1/chain with {{\"chain\": \"codec mode=decode | json\", \"input\": \"...\"}}\n\n\
+        "# Romlab Tools\n\n> Deterministic developer tools, usable from the web and the command line. No key needed.\n\n\
+         - CLI: cargo install --git https://github.com/hexionis/romlab-tools romlab-cli\n\n\
          ## Tools\n\n{list}"
     )
 }
